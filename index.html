@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Scanner Presensi Ekskul - SD Negeri Cipinang Cempedak 07</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.9/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f4c5c;
+      --primary-dark: #0a3440;
+      --accent: #0f9d8a;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --err: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .hidden { display: none !important; }
+
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo-box {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: rgba(255,255,255,0.16);
+      border: 1.5px solid rgba(255,255,255,0.75);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 12px;
+      overflow: hidden; flex-shrink: 0;
+    }
+    .logo-box img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+    .brand-title { font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 11px; opacity: 0.85; }
+
+    .container { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(15,23,42,0.05);
+    }
+    .card h2 { margin: 0 0 6px; font-size: 16px; color: var(--primary-dark); }
+    .muted { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; line-height: 1.45; }
+
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 10px 12px;
+      border: 1px solid #cbd5e1; border-radius: 9px;
+      font-size: 14px; background: #fff; color: var(--text); outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(15,157,138,0.15); }
+
+    .btn {
+      border: none; border-radius: 9px; padding: 10px 14px;
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--err); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
+    .btn-sm { padding: 7px 11px; font-size: 12.5px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .chip-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      border: 1.5px solid var(--border); background: #fff;
+      border-radius: 10px; padding: 10px; text-align: left; cursor: pointer;
+    }
+    .chip.selected { border-color: var(--primary); background: #ecfeff; }
+    .chip strong { display: block; font-size: 13px; color: var(--primary-dark); }
+    .chip span { font-size: 11px; color: var(--muted); }
+
+    #reader-wrap {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      min-height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+    #reader { width: 100%; }
+    .reader-placeholder {
+      color: #cbd5e1; text-align: center; padding: 26px; font-size: 13px; line-height: 1.5;
+    }
+
+    .status-box {
+      border-radius: 10px; padding: 13px 14px; margin-top: 10px;
+      border: 1px solid var(--border); background: #f8fafc;
+    }
+    .status-box.success { background: #f0fdf4; border-color: #86efac; color: #166534; }
+    .status-box.duplicate { background: #fefce8; border-color: #fde047; color: #854d0e; }
+    .status-box.error { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+
+    .conn-pill {
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+      background: rgba(255,255,255,0.16); color: #fff; white-space: nowrap;
+    }
+    .conn-pill.ok { background: #16a34a; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: #475569; font-size: 11.5px; background: #f8fafc; }
+    .badge-H { background: #dcfce7; color: #166534; padding: 2px 7px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+    .badge-other { background: #e2e8f0; color: #334155; padding: 2px 7px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-box" id="logoBox">CC07</div>
+      <div style="min-width:0;">
+        <div class="brand-title" id="schoolName">SD Negeri Cipinang Cempedak 07</div>
+        <div class="brand-sub">Scanner Kamera Live · Presensi Ekskul</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span class="conn-pill" id="connPill">Belum Terhubung</span>
+      <button class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.35);" onclick="toggleSettings()">Pengaturan</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- PENGATURAN KONEKSI -->
+    <section class="card" id="settingsCard">
+      <h2>Pengaturan Koneksi Google Apps Script</h2>
+      <p class="muted">
+        Masukkan <strong>URL Web App</strong> (berakhiran <code>/exec</code>) dan <strong>API Token</strong> dari menu
+        <em>Ekskul &amp; Pengaturan</em> di aplikasi absensi. Data disimpan aman di browser perangkat ini saja.
+      </p>
+      <div class="field">
+        <label for="cfgUrl">URL Web App Google Apps Script</label>
+        <input type="url" id="cfgUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+      </div>
+      <div class="field">
+        <label for="cfgToken">API Token Scanner Eksternal</label>
+        <input type="password" id="cfgToken" placeholder="Tempel API_TOKEN dari Google Sheet / Pengaturan">
+      </div>
+      <div class="field">
+        <label for="cfgLabel">Nama Petugas / Pembina</label>
+        <input type="text" id="cfgLabel" placeholder="Contoh: Pembina Pramuka">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="saveAndConnect()">Simpan &amp; Hubungkan</button>
+        <button class="btn btn-outline" onclick="copySetupLink()">Salin Link Setup Cepat</button>
+        <button class="btn btn-outline" onclick="clearSavedConfig()">Reset</button>
+      </div>
+      <div id="cfgMsg" class="status-box hidden"></div>
+    </section>
+
+    <!-- PANEL SCANNER -->
+    <section id="scannerArea" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <h2 style="margin:0;">1. Pilih Jenis Ekskul &amp; Tanggal</h2>
+          <input type="date" id="scanDate" style="width:auto;" onchange="loadRecent()">
+        </div>
+        <div class="chip-grid" id="ekskulChips"></div>
+
+        <h2 style="margin:12px 0 8px;">2. Scan QR Code / Barcode NISN</h2>
+        <div class="field" style="display:flex;gap:8px;align-items:center;">
+          <select id="camSelect" style="flex:1;"></select>
+          <button class="btn btn-outline btn-sm" onclick="refreshCameras()">Cari Kamera</button>
+        </div>
+
+        <div id="reader-wrap">
+          <div id="reader"></div>
+          <div id="readerPlaceholder" class="reader-placeholder">
+            Tekan <strong>Mulai Kamera Live</strong> untuk memindai kartu QR atau Barcode siswa secara terus-menerus.
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-bottom:12px;">
+          <button class="btn btn-accent" id="btnStart" onclick="startCamera()">Mulai Kamera Live</button>
+          <button class="btn btn-danger hidden" id="btnStop" onclick="stopCamera()">Hentikan Kamera</button>
+          <button class="btn btn-outline hidden" id="btnTorch" onclick="toggleTorch()">Lampu Senter</button>
+          <label class="btn btn-outline" style="cursor:pointer;margin:0;">
+            Foto QR
+            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="scanFromFile(event)">
+          </label>
+        </div>
+
+        <div class="field" style="margin-bottom:0;">
+          <label for="manualNisn">Cadangan Scanner USB / Input NISN Manual</label>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="manualNisn" placeholder="Ketik / scan NISN lalu tekan Enter" autocomplete="off"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();submitManual();}">
+            <button class="btn btn-primary" onclick="submitManual()">Hadir</button>
+          </div>
+        </div>
+
+        <div id="scanResult" class="status-box hidden"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h2 style="margin:0;">Riwayat Scan Hari Ini</h2>
+          <button class="btn btn-outline btn-sm" onclick="loadRecent()">Segarkan</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Jam</th><th>NISN</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th></tr></thead>
+            <tbody id="recentBody">
+              <tr><td colspan="5" style="text-align:center;color:#64748b;padding:12px;">Pilih ekskul untuk melihat riwayat.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'sdncc07_scanner_cfg_v1';
+    const state = {
+      url: '',
+      token: '',
+      label: 'Scanner HP',
+      ekskulList: [],
+      selectedEkskul: '',
+      today: '',
+      html5Qr: null,
+      running: false,
+      torchOn: false,
+      lastCode: '',
+      lastTime: 0,
+      busy: false
+    };
+
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function safeImgSrc(src) {
+      const s = String(src || '').trim();
+      if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(s)) return s;
+      if (/^https?:\/\//i.test(s)) return s;
+      return '';
+    }
+
+    function playTone(kind) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const beep = (freq, delay, dur) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.frequency.value = freq;
+          osc.type = kind === 'error' ? 'sawtooth' : 'sine';
+          osc.connect(gain); gain.connect(ctx.destination);
+          gain.gain.setValueAtTime(0.14, ctx.currentTime + delay);
+          osc.start(ctx.currentTime + delay);
+          osc.stop(ctx.currentTime + delay + dur);
+        };
+        if (kind === 'success') { beep(980, 0, 0.12); navigator.vibrate && navigator.vibrate(90); }
+        else if (kind === 'duplicate') { beep(560, 0, 0.09); beep(560, 0.14, 0.09); }
+        else { beep(220, 0, 0.28); navigator.vibrate && navigator.vibrate([120, 60, 120]); }
+      } catch (e) {}
+    }
+
+    /* Request POST dengan text/plain agar terhindar dari preflight CORS OPTIONS di Google Apps Script */
+    async function apiPost(payload) {
+      const res = await fetch(state.url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ apiToken: state.token }, payload))
+      });
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (err) {
+        throw new Error('Respons server bukan JSON. Pastikan URL berakhiran /exec, deployment "Anyone", dan sudah Versi Baru.');
+      }
+    }
+
+    function showBox(id, kind, html) {
+      const el = document.getElementById(id);
+      el.className = 'status-box ' + (kind || '');
+      el.innerHTML = html;
+      el.classList.remove('hidden');
+    }
+
+    function toggleSettings() {
+      document.getElementById('settingsCard').classList.toggle('hidden');
+    }
+
+    function readHashConfig() {
+      if (!window.location.hash || window.location.hash.length < 2) return null;
+      const params = new URLSearchParams(window.location.hash.slice(1));
+      const url = (params.get('url') || '').trim();
+      const token = (params.get('token') || '').trim();
+      const label = (params.get('label') || '').trim();
+      if (!url || !token) return null;
+      // Bersihkan token dari address bar setelah dibaca
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      return { url, token, label: label || 'Scanner HP' };
+    }
+
+    function loadSavedConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const hashCfg = readHashConfig();
+      const saved = hashCfg || loadSavedConfig();
+      if (saved && saved.url && saved.token) {
+        state.url = saved.url;
+        state.token = saved.token;
+        state.label = saved.label || 'Scanner HP';
+        state.selectedEkskul = saved.lastEkskul || '';
+        document.getElementById('cfgUrl').value = state.url;
+        document.getElementById('cfgToken').value = state.token;
+        document.getElementById('cfgLabel').value = state.label;
+        if (hashCfg) localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+        await connectToBackend(true);
+      }
+      refreshCameras();
+    });
+
+    async function saveAndConnect() {
+      const url = document.getElementById('cfgUrl').value.trim();
+      const token = document.getElementById('cfgToken').value.trim();
+      const label = document.getElementById('cfgLabel').value.trim() || 'Scanner HP';
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(\?.*)?$/i.test(url)) {
+        showBox('cfgMsg', 'error', 'URL harus berupa alamat Web App Google Apps Script yang berakhiran <code>/exec</code>.');
+        return;
+      }
+      if (!token) {
+        showBox('cfgMsg', 'error', 'API Token wajib diisi.');
+        return;
+      }
+      state.url = url;
+      state.token = token;
+      state.label = label;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ url, token, label, lastEkskul: state.selectedEkskul }));
+      await connectToBackend(false);
+    }
+
+    function clearSavedConfig() {
+      if (!confirm('Hapus pengaturan koneksi dari perangkat ini?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      stopCamera();
+      state.url = ''; state.token = '';
+      document.getElementById('cfgUrl').value = '';
+      document.getElementById('cfgToken').value = '';
+      document.getElementById('scannerArea').classList.add('hidden');
+      document.getElementById('connPill').textContent = 'Belum Terhubung';
+      document.getElementById('connPill').classList.remove('ok');
+      document.getElementById('cfgMsg').classList.add('hidden');
+    }
+
+    function copySetupLink() {
+      const url = document.getElementById('cfgUrl').value.trim();
+      const token = document.getElementById('cfgToken').value.trim();
+      const label = document.getElementById('cfgLabel').value.trim() || 'Scanner HP';
+      if (!url || !token) {
+        showBox('cfgMsg', 'error', 'Isi URL Web App dan API Token terlebih dahulu.');
+        return;
+      }
+      const hash = new URLSearchParams({ url, token, label }).toString();
+      const link = window.location.origin + window.location.pathname + '#' + hash;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(() => {
+          showBox('cfgMsg', 'success', 'Link setup cepat disalin! Bagikan hanya kepada pembina/admin resmi sekolah.');
+        }).catch(() => prompt('Salin link setup berikut:', link));
+      } else {
+        prompt('Salin link setup berikut:', link);
+      }
+    }
+
+    async function connectToBackend(autoHide) {
+      showBox('cfgMsg', '', 'Menghubungkan ke server Google Sheets...');
+      try {
+        const res = await apiPost({ action: 'getMeta' });
+        if (!res.ok) {
+          showBox('cfgMsg', 'error', esc(res.message || 'Gagal terhubung.'));
+          document.getElementById('connPill').textContent = 'Gagal';
+          document.getElementById('connPill').classList.remove('ok');
+          return;
+        }
+        document.getElementById('schoolName').textContent = res.namaSekolah || 'SD Negeri Cipinang Cempedak 07';
+        const logo = safeImgSrc(res.logoSrc);
+        if (logo) {
+          document.getElementById('logoBox').innerHTML = `<img src="${esc(logo)}" alt="Logo Sekolah">`;
+        }
+        state.today = res.today || new Date().toISOString().slice(0, 10);
+        if (!document.getElementById('scanDate').value) {
+          document.getElementById('scanDate').value = state.today;
+        }
+        state.ekskulList = Array.isArray(res.ekskulList) ? res.ekskulList : [];
+        if (!state.selectedEkskul || !state.ekskulList.some(e => e.id === state.selectedEkskul)) {
+          state.selectedEkskul = state.ekskulList.length ? state.ekskulList[0].id : '';
+        }
+        renderEkskulChips();
+
+        document.getElementById('connPill').textContent = 'Terhubung';
+        document.getElementById('connPill').classList.add('ok');
+        document.getElementById('scannerArea').classList.remove('hidden');
+        showBox('cfgMsg', 'success', 'Berhasil terhubung ke ' + esc(res.namaSekolah) + ' (' + state.ekskulList.length + ' ekskul aktif).');
+        if (autoHide) document.getElementById('settingsCard').classList.add('hidden');
+        await loadRecent();
+      } catch (err) {
+        showBox('cfgMsg', 'error', 'Gagal terhubung: ' + esc(err.message));
+        document.getElementById('connPill').textContent = 'Gagal';
+        document.getElementById('connPill').classList.remove('ok');
+      }
+    }
+
+    function renderEkskulChips() {
+      const box = document.getElementById('ekskulChips');
+      if (!state.ekskulList.length) {
+        box.innerHTML = '<div class="muted">Belum ada ekskul aktif.</div>';
+        return;
+      }
+      box.innerHTML = state.ekskulList.map(e => `
+        <button type="button" class="chip ${e.id === state.selectedEkskul ? 'selected' : ''}" onclick="selectEkskul('${esc(e.id)}')">
+          <strong>${esc(e.nama)}</strong>
+          <span>${esc(e.hari || 'Jadwal fleksibel')}</span>
+        </button>`).join('');
+    }
+
+    function selectEkskul(id) {
+      state.selectedEkskul = id;
+      const saved = loadSavedConfig();
+      if (saved) {
+        saved.lastEkskul = id;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      }
+      renderEkskulChips();
+      loadRecent();
+    }
+
+    async function refreshCameras() {
+      const sel = document.getElementById('camSelect');
+      try {
+        const cams = await Html5Qrcode.getCameras();
+        if (!cams.length) {
+          sel.innerHTML = '<option value="">Kamera tidak terdeteksi</option>';
+          return;
+        }
+        sel.innerHTML = cams.map((c, i) => `<option value="${esc(c.id)}">${esc(c.label || ('Kamera ' + (i + 1)))}</option>`).join('');
+        const backIdx = cams.findIndex(c => /back|rear|environment|belakang/i.test(c.label || ''));
+        if (backIdx >= 0) sel.selectedIndex = backIdx;
+      } catch (e) {
+        sel.innerHTML = '<option value="ENV">Kamera Belakang (Otomatis)</option>';
+      }
+    }
+
+    async function startCamera() {
+      if (state.running) return;
+      if (!state.selectedEkskul) {
+        showBox('scanResult', 'error', 'Pilih jenis ekskul terlebih dahulu.');
+        return;
+      }
+      try {
+        if (!state.html5Qr) state.html5Qr = new Html5Qrcode('reader');
+        const camId = document.getElementById('camSelect').value;
+        const camConfig = (camId && camId !== 'ENV') ? camId : { facingMode: 'environment' };
+        document.getElementById('readerPlaceholder').classList.add('hidden');
+        await state.html5Qr.start(
+          camConfig,
+          { fps: 12, qrbox: { width: 240, height: 240 } },
+          (decodedText) => onDecoded(decodedText, 'Kamera Live (GitHub Pages)'),
+          () => {}
+        );
+        state.running = true;
+        state.torchOn = false;
+        document.getElementById('btnStart').classList.add('hidden');
+        document.getElementById('btnStop').classList.remove('hidden');
+
+        try {
+          const caps = state.html5Qr.getRunningTrackCameraCapabilities();
+          const hasTorch = caps && typeof caps.torchFeature === 'function' && caps.torchFeature().isSupported();
+          document.getElementById('btnTorch').classList.toggle('hidden', !hasTorch);
+        } catch (e) {
+          document.getElementById('btnTorch').classList.add('hidden');
+        }
+      } catch (err) {
+        document.getElementById('readerPlaceholder').classList.remove('hidden');
+        showBox('scanResult', 'error', 'Tidak dapat membuka kamera: ' + esc(err) + '<br>Pastikan izin kamera diaktifkan di browser.');
+      }
+    }
+
+    async function stopCamera() {
+      if (state.html5Qr && state.running) {
+        try { await state.html5Qr.stop(); } catch (e) {}
+      }
+      state.running = false;
+      state.torchOn = false;
+      document.getElementById('btnStart').classList.remove('hidden');
+      document.getElementById('btnStop').classList.add('hidden');
+      document.getElementById('btnTorch').classList.add('hidden');
+      document.getElementById('readerPlaceholder').classList.remove('hidden');
+    }
+
+    async function toggleTorch() {
+      if (!state.html5Qr || !state.running) return;
+      try {
+        const tf = state.html5Qr.getRunningTrackCameraCapabilities().torchFeature();
+        state.torchOn = !state.torchOn;
+        await tf.apply(state.torchOn);
+        document.getElementById('btnTorch').textContent = state.torchOn ? 'Matikan Senter' : 'Lampu Senter';
+      } catch (e) {}
+    }
+
+    async function scanFromFile(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      ev.target.value = '';
+      if (!file) return;
+      try {
+        if (!state.html5Qr) state.html5Qr = new Html5Qrcode('reader');
+        if (state.running) await stopCamera();
+        const code = await state.html5Qr.scanFile(file, false);
+        await onDecoded(code, 'Foto QR (GitHub Pages)');
+      } catch (err) {
+        playTone('error');
+        showBox('scanResult', 'error', 'QR/Barcode tidak terbaca dari foto. Pastikan gambar jelas & cukup cahaya.');
+      }
+    }
+
+    async function submitManual() {
+      const inp = document.getElementById('manualNisn');
+      const code = inp.value.trim();
+      if (!code) return;
+      inp.value = '';
+      await sendScan(code, 'Input/USB (GitHub Pages)');
+      inp.focus();
+    }
+
+    async function onDecoded(text, metode) {
+      const code = String(text || '').trim();
+      const now = Date.now();
+      if (!code) return;
+      if (state.busy) return;
+      if (code === state.lastCode && (now - state.lastTime) < 3000) return;
+      state.lastCode = code;
+      state.lastTime = now;
+      await sendScan(code, metode);
+    }
+
+    async function sendScan(nisn, metode) {
+      if (!state.selectedEkskul) {
+        showBox('scanResult', 'error', 'Pilih jenis ekskul terlebih dahulu.');
+        return;
+      }
+      state.busy = true;
+      showBox('scanResult', '', 'Memproses NISN <strong>' + esc(nisn) + '</strong>...');
+      try {
+        const res = await apiPost({
+          action: 'scan',
+          nisn: nisn,
+          idEkskul: state.selectedEkskul,
+          tanggal: document.getElementById('scanDate').value || state.today,
+          metode: metode,
+          adminLabel: state.label
+        });
+
+        if (res.statusType === 'success') {
+          playTone('success');
+          showBox('scanResult', 'success',
+            `<div style="font-weight:800;font-size:15px;">${esc(res.message)}</div>` +
+            (res.data ? `<div style="font-size:12.5px;margin-top:3px;">NISN: <strong>${esc(res.data.nisn)}</strong> · Kelas: <strong>${esc(res.data.kelas)}</strong> · Jam: <strong>${esc(res.data.waktu)}</strong></div>` : '')
+          );
+        } else if (res.statusType === 'duplicate') {
+          playTone('duplicate');
+          showBox('scanResult', 'duplicate', `<strong>${esc(res.message)}</strong>`);
+        } else {
+          playTone('error');
+          showBox('scanResult', 'error', `<strong>${esc(res.message)}</strong>`);
+        }
+        await loadRecent();
+      } catch (err) {
+        playTone('error');
+        showBox('scanResult', 'error', 'Gagal mengirim data: ' + esc(err.message));
+      } finally {
+        state.busy = false;
+      }
+    }
+
+    async function loadRecent() {
+      if (!state.url || !state.token || !state.selectedEkskul) return;
+      try {
+        const res = await apiPost({
+          action: 'recent',
+          idEkskul: state.selectedEkskul,
+          tanggal: document.getElementById('scanDate').value || state.today
+        });
+        const body = document.getElementById('recentBody');
+        if (!res.ok || !res.rows || !res.rows.length) {
+          body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:12px;">Belum ada presensi pada ekskul &amp; tanggal ini.</td></tr>';
+          return;
+        }
+        body.innerHTML = res.rows.map(r => `
+          <tr>
+            <td>${esc(r.waktu)}</td>
+            <td><code>${esc(r.nisn)}</code></td>
+            <td><strong>${esc(r.nama)}</strong></td>
+            <td>${esc(r.kelas)}</td>
+            <td><span class="${r.status === 'H' ? 'badge-H' : 'badge-other'}">${esc(r.status)}</span></td>
+          </tr>`).join('');
+      } catch (e) {}
+    }
+  </script>
+</body>
+</html>
